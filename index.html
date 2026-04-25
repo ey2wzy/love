@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Coração Interativo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; cursor: crosshair; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+
+<script>
+let heartParticles = [];
+let backgroundParticles = [];
+let time = 0;
+
+function setup() {
+    createCanvas(windowWidth, windowHeight);
+    
+    // 1. Criar partículas do Coração
+    for (let a = 0; a < TWO_PI; a += 0.04) {
+        let r = 15;
+        let x = r * 16 * pow(sin(a), 3);
+        let y = -r * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a));
+        
+        for (let i = 0; i < 4; i++) {
+            heartParticles.push(new HeartParticle(x * random(0.5, 1.1), y * random(0.5, 1.1)));
+        }
+    }
+
+    // 2. Criar partículas de fundo (chuva de bolinhas)
+    for (let i = 0; i < 80; i++) {
+        backgroundParticles.push(new BackgroundParticle());
+    }
+}
+
+function draw() {
+    background(0, 40); 
+
+    // 1. Desenha o fundo
+    for (let bp of backgroundParticles) {
+        bp.update();
+        bp.show();
+    }
+
+    // 2. Desenha o Coração (Interativo)
+    push();
+    translate(width / 2, height / 2);
+    time += 0.01; 
+    for (let hp of heartParticles) {
+        hp.update();
+        hp.show();
+    }
+    pop();
+
+    // 3. Texto "Te amo" com letra bonita
+    fill(255, 150, 200);
+    stroke(255, 100, 180, 100); // Contorno suave rosa
+    strokeWeight(1);
+    textAlign(CENTER);
+    textSize(60); // Aumentei o tamanho para destaque
+    textFont('Dancing Script'); // Nome da fonte importada
+    text("Te amo", width / 2, height / 2 + 260); // Posicionado logo abaixo do coração
+}
+
+class HeartParticle {
+    constructor(x, y) {
+        this.destBase = createVector(x, y);
+        this.pos = createVector(random(-width/2, width/2), random(-height/2, height/2));
+        this.vel = createVector();
+        this.acc = createVector();
+        this.size = random(2, 4);
+    }
+
+    update() {
+        let pulse = 1 + sin(time) * 0.1;
+        let currentDest = p5.Vector.mult(this.destBase, pulse);
+        
+        let mPos = createVector(mouseX - width/2, mouseY - height/2);
+        let d = dist(this.pos.x, this.pos.y, mPos.x, mPos.y);
+
+        let arrive = p5.Vector.sub(currentDest, this.pos);
+        arrive.setMag(0.15); 
+        this.acc.add(arrive);
+
+        if (d < 80) {
+            let flee = p5.Vector.sub(this.pos, mPos);
+            flee.setMag(1.5);
+            this.acc.add(flee);
+        }
+
+        this.vel.add(this.acc);
+        this.vel.limit(3); 
+        this.pos.add(this.vel);
+        this.acc.mult(0);
+        this.vel.mult(0.9); 
+    }
+
+    show() {
+        noStroke();
+        fill(255, 105, 180, 220); 
+        ellipse(this.pos.x, this.pos.y, this.size);
+    }
+}
+
+class BackgroundParticle {
+    constructor() {
+        this.pos = createVector(random(width), random(height));
+        this.vel = createVector(0, random(0.5, 2));
+        this.size = random(1, 3);
+    }
+
+    update() {
+        this.pos.y += this.vel.y;
+        if (this.pos.y > height) {
+            this.pos.y = -10;
+            this.pos.x = random(width);
+        }
+    }
+
+    show() {
+        noStroke();
+        fill(255, 255, 255, 80);
+        ellipse(this.pos.x, this.pos.y, this.size);
+    }
+}
+
+function windowResized() {
+    resizeCanvas(windowWidth, windowHeight);
+}
+</script>
+</body>
+</html>
